@@ -138,9 +138,9 @@ defaults:
 
 wake_words:
   # The key is the canonical id, reported back in the `detection` message.
-  okay_glados:
+  hey_glados:
     model: en_US-rhasspy
-    description: Okay GLaDOS
+    description: Hey GLaDOS
     # All wake word IDs/filenames your satellites might report (normalized for spaces/underscores)
     names:
       - Okay GLaDOS   # Matches Linux Voice Assistant (Ok_GLaDOS_v0.1.json)
