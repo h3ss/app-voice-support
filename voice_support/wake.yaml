@@ -147,6 +147,8 @@ wake_words:
       - hey_glados    # Matches ESPHome Voice PE (hey_glados.json)
       - okay_glados
       - ok_glados
+      - Okay GLaDOS (OWW)
+      - okay_glados_oww
     # Accepted spoken forms decoded by Kaldi
     phrases:
       - okay glados
