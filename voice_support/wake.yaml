@@ -138,6 +138,54 @@ defaults:
 
 wake_words:
   # The key is the canonical id, reported back in the `detection` message.
+  okay_glados:
+    model: en_US-rhasspy
+    description: Okay GLaDOS
+    # All wake word IDs/filenames your satellites might report (normalized for spaces/underscores)
+    names:
+      - Okay GLaDOS   # Matches Linux Voice Assistant (Ok_GLaDOS_v0.1.json)
+      - hey_glados    # Matches ESPHome Voice PE (hey_glados.json)
+      - okay_glados
+      - ok_glados
+    # Accepted spoken forms decoded by Kaldi
+    phrases:
+      - okay glados
+      - hey glados
+    # IPA pronunciation required since "glados" is not in lexicon.db
+    pronunciations:
+      glados:
+        - ɡ l ˈæ d ɑ s
+        - ɡ l ˈæ d ə s
+    # Similar-sounding words/phrases to reject
+    confusables:
+      - okay gladys
+      - hey gladys
+      - okay glass
+      - hey glass
+      - okay glad us
+      - hey glad us
+
+  hey_tammy:
+    model: en_US-rhasspy
+    description: Hey Tammy
+    names:
+      - hey_tammy     # Matches ESPHome Voice PE (hey_tammy.json)
+      - okay_tammy
+      - ok_tammy
+    phrases:
+      - hey tammy
+      - okay tammy
+    # "tammy" is in the standard en_US-rhasspy lexicon, so pronunciations can stay empty
+    pronunciations: {}
+    confusables:
+      - hey tommy
+      - okay tommy
+      - hey sammy
+      - okay sammy
+      - hey timmy
+      - okay timmy
+      - hey tell me
+      - okay tell me
   okay_nabu:
     model: en_US-rhasspy
     description: Okay Nabu (Home Assistant Voice)
