@@ -1,7 +1,9 @@
 """Run the app.
 
-There is nothing to configure: the port is fixed, the verifier is whichever
-one finds its models, and what Home Assistant needs to know it asks for.
+There is nothing to configure here: the port is fixed, the verifier is
+whichever one finds its models, and what Home Assistant needs to know it asks
+for. The one choice left to a person, the sensitivity, is made on the app's
+page (``settings.py``).
 """
 
 from __future__ import annotations
@@ -10,6 +12,7 @@ import argparse
 import asyncio
 import logging
 import os
+import tempfile
 import time
 from pathlib import Path
 
@@ -26,6 +29,8 @@ from . import NAME, __version__, cpu, vad
 from .downloads import default_models_dir, ensure_model
 from .mdns import Advertiser
 from .server import build_app
+from .settings import FILE as SETTINGS_FILE
+from .settings import Settings
 from .verify import SPLIT_PLACED, SPLITS, Verifier, load_verifier
 from .wake_debug import FOLDER as WAKE_DEBUG_FOLDER
 from .wake_debug import WakeDebug
@@ -44,6 +49,32 @@ def _default_data_dir() -> Path:
     """The Supervisor's ``/data``, which survives updates."""
     data = Path("/data")
     return data if data.is_dir() else _DIR / "var"
+
+
+def _ensure_temp_dir(data_dir: Path) -> None:
+    """Every decode goes through a temporary WAV file. On a read-only root
+    with nothing mounted at /tmp there is nowhere for it, so the data
+    directory, which has to be writable anyway, lends a folder."""
+    try:
+        tempfile.gettempdir()
+        return
+    except FileNotFoundError:
+        pass
+    folder = data_dir / "tmp"
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryFile(dir=folder):
+            pass
+    except OSError as err:
+        _LOGGER.error(
+            "No writable temporary folder, and none in %s either (%s): wake words"
+            " cannot be checked. Mount a tmpfs at /tmp.",
+            data_dir,
+            err,
+        )
+        return
+    tempfile.tempdir = str(folder)
+    _LOGGER.warning("No writable temporary folder; using %s", folder)
 
 
 def _frontend_dir() -> Path | None:
@@ -180,7 +211,10 @@ async def _run(args: argparse.Namespace) -> None:
     _LOGGER.debug("Detectors ready in %.0f ms", (time.monotonic() - began) * 1000)
 
     data_dir = Path(args.data_dir) if args.data_dir else _default_data_dir()
+    _ensure_temp_dir(data_dir)
     wake_config = Path(args.wake_config) if args.wake_config else None
+    settings = Settings(data_dir / SETTINGS_FILE, verifier)
+    await asyncio.to_thread(settings.load)
 
     def about() -> dict:
         return {
@@ -212,7 +246,9 @@ async def _run(args: argparse.Namespace) -> None:
         if frontend is None:
             _LOGGER.warning("The page is not built (%s)", _FRONTEND)
         ui_runner = web.AppRunner(
-            build_ui_app(wake_debug, frontend, __version__, args.ui_trusted_proxy),
+            build_ui_app(
+                wake_debug, frontend, __version__, args.ui_trusted_proxy, settings=settings
+            ),
             access_log=None,
         )
         await ui_runner.setup()
